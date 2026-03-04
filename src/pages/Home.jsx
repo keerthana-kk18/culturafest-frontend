@@ -44,7 +44,7 @@ const Home = () => {
             {/* DESKTOP BUTTONS */}
             <div className="hidden md:flex items-center gap-4">
               <Link to="/login">
-              <button className="rounded-lg w-[100px] h-[40px] font-semibold text-slate-800 " style={{backgroundColor:'#FFFFF0'}}>
+              <button className="rounded-lg w-[100px] h-[40px] font-semibold text-slate-800  border-2 border-[#88604c]" style={{backgroundColor:'#FFFFF0'}}>
                 Login
               </button>
               </Link>
@@ -86,7 +86,7 @@ const Home = () => {
           <div className="md:hidden flex flex-row items-center justify-center gap-4 mt-10 mb-4">
             <Link to="/login">
 
-            <button className="rounded-lg w-[100px] h-[40px] font-semibold text-slate-800 " style={{backgroundColor:'#FFFFF0'}}>
+            <button className="rounded-lg w-[100px] h-[40px] font-semibold text-slate-800 border-2 border-[#88604c]" style={{backgroundColor:'#FFFFF0'}}>
               Login
             </button>
             </Link>

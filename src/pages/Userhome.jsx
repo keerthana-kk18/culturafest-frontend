@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
 import img from "../images/logo.png";
 import img2 from "../images/faceart.jpeg";
 import img3 from "../images/fashion.jpeg";
@@ -11,10 +11,19 @@ import { CiSearch } from "react-icons/ci";
 import { LuSparkles } from "react-icons/lu";
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { eventdata } from '../data/eventdata';
 
- const EventCard = ({ image,title, category, date, time, location, slots, registrations, total, description }) => {
+ const EventCard = ({ image,title, category, date, time, location, slots, registrations, total, description, path }) => {
   const progress = (registrations / total) * 100;
+  const navigate = useNavigate();
+
   
+
+
+  
+ 
+
   return (
     <div className="w-82 bg-white rounded-3xl p-5 shadow-2xl border border-gray-100 hover:shadow-xl hover:scale-[1.02] transform transition-all duration-300">
   {/* Image Container */}
@@ -62,7 +71,7 @@ import { Link } from 'react-router-dom';
     </div>
   </div>
 
-  <button className="w-72 h-10 py-3 rounded-xl font-bold text-white bg-[#8c6551] hover:-translate-y-0.5 active:scale-95 transition-all shadow-lg hover:shadow-md" style={{marginTop:'20px', backgroundColor:'#7a5644', color:'#ffffff', marginLeft:'20px'}}>
+  <button onClick={() => navigate(path)} className="w-72 h-10 py-3 rounded-xl font-bold text-white bg-[#8c6551] hover:-translate-y-0.5 active:scale-95 transition-all shadow-lg hover:shadow-md" style={{marginTop:'20px', backgroundColor:'#7a5644', color:'#ffffff', marginLeft:'20px', marginBottom:'20px'}}>
   View Details
 </button>
 </div>
@@ -73,8 +82,44 @@ import { Link } from 'react-router-dom';
 const Userhome = () => {
   const [activeItem, setActiveItem] = useState('Home');
   const [activeCategory, setActiveCategory] = useState('All');
+  const [events, setEvents] = useState([]);
+  const navigate = useNavigate();
 
-  
+  const [user, setUser] = useState({ fullname: '', college: '' });
+
+  useEffect(() => {
+    // 1. Get the stored string
+    const savedUser = localStorage.getItem("studentUser");
+    
+    if (savedUser) {
+      // 2. Convert string back to a Javascript Object
+      const userData = JSON.parse(savedUser);
+      
+      // 3. Update the state with the actual logged-in user's data
+      setUser({
+        fullname: userData.fullname,
+        college: userData.college
+      });
+    } else {
+      // If no user is found in storage, send them back to login
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const response = await fetch('http://localhost:4000/api/events/all');
+        const data = await response.json();
+        if (data.success) {
+          setEvents(data.events); 
+        }
+      } catch (error) {
+        console.error("Error fetching events:", error);
+      }
+    };
+    fetchEvents();
+  }, []);
 
   const fadeInUp = {
     hidden: { opacity: 0, y: 20 },
@@ -88,8 +133,8 @@ const Userhome = () => {
   const navItems = [
     { name: 'Home', icon: <LiaHomeSolid size={20} />,path: '/userhome' },
     { name: 'My Registrations', icon: <PiNotepad size={20}/>,path: '/myreg' },
-    { name: 'Leaderboard', icon: <GoTrophy size={20} /> },
-    { name: 'Profile', icon: <FiUser size={20} /> },
+    { name: 'Leaderboard', icon: <GoTrophy size={20} />, path:'/leaderboard' },
+    { name: 'Profile', icon: <FiUser size={20} />, path:'/prof' },
   ];
 
   const categories = [
@@ -130,8 +175,8 @@ const Userhome = () => {
 
           <div className="flex items-center gap-10" style={{ marginRight: '40px' }}>
             <div className="text-right">
-              <p className="font-bold text-gray-800 leading-tight">Arun Kumar</p>
-              <p className="text-xs text-gray-500">Govt. Arts College</p>
+              <p className="font-bold text-gray-800 leading-tight">{user.fullname || "Loading..."}</p>
+              <p className="text-xs text-gray-500">{user.college}</p>
             </div>
             <Link to='/home'>
             <button className="flex items-center gap-1 font-semibold hover:opacity-80 transition-opacity" style={{ color: '#ef4444' }}>
@@ -213,88 +258,32 @@ const Userhome = () => {
 <section className="max-w-7xl mx-auto px-8 py-12">
         <div className="mb-8 text-left" style={{marginTop:'100px', marginLeft:'30px'}}>
           <h2 className="text-3xl font-bold text-gray-800">Available Events</h2>
-          <p className="text-gray-500 mt-1">6 events found</p>
+          <p className="text-gray-500 mt-1">
+  {events.filter(e => activeCategory === 'All' || e.category === activeCategory).length} events found
+</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 " style={{marginTop:'50px', marginLeft:'30px', rowGap:'50px', columnGap:'250px'}}>
-          <EventCard 
-            image="https://i.pinimg.com/736x/bc/e5/5c/bce55ca21b9b01fdba7ade4a77bbae7c.jpg"
-            title="Bharatanatyam"
-            category="Dance"
-            date="Mon, Mar 2"
-            time="9:00 AM"
-            location="Main Auditorium"
-            slots="5 slots available"
-            registrations={10}
-            total={15}
-            description="Showcase your mastery of Bharatanatyam, the classical dance of expression..."
-          />
-         
-           <EventCard 
-            image={img2}
-            title="Face Art"
-            category="Art"
-            date="Tue, Mar 3"
-            time="10:00 AM"
-            location="Presentation Hall"
-            slots="10 slots available"
-            registrations={20}
-            total={30}
-            description="Turn imagination into bold Face Art that speaks creativity without limits..."
-          />
-
-          <EventCard 
-            image={img3}
-            title="Fashion Walk"
-            category="Fashion"
-            date="Wed, Mar 4"
-            time="10:00 AM"
-            location=" Main Auditorium"
-            slots="10 slots available"
-            registrations={20}
-            total={30}
-            description="Step into the spotlight with your unique fashion walk and make a lasting impression..."
-          />
-
-           <EventCard 
-            image="https://images.stockcake.com/public/6/3/d/63d743ad-2945-46c1-9a36-699db937dae9_large/solo-violin-performance-stockcake.jpg"
-            title="Violin"
-            category="Music"
-            date="Tue, Mar 3"
-            time="9:00 AM"
-            location="Stage 2"
-            slots="15 slots available"
-            registrations={35}
-            total={50}
-            description="Showcase your violin skills in rock and pop music forms..."
-          />
-
-          <EventCard 
-            image={img2}
-            title="Mandala Art"
-            category="Art"
-            date="Tue, Mar 3"
-            time="12:00 PM"
-            location=" presentation Hall"
-            slots="10 slots available"
-            registrations={20}
-            total={30}
-            description="Turn ideas into art, one brushstroke at a time, and let your creativity shine..."
-          />
-
-          <EventCard 
-            image="https://static.vecteezy.com/system/resources/previews/029/630/487/large_2x/handsome-young-male-singer-holds-a-microphone-stand-and-performs-on-a-concert-stage-free-photo.jpeg"
-            title="Singing"
-            category="Music"
-            date="Tue, Mar 3"
-            time="5:00 PM"
-            location=" presentation Hall"
-            slots="10 slots available"
-            registrations={20}
-            total={30}
-            description="Showcase your talent and let your voice light up the stage..."
-          />
-        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4" style={{ marginTop: '50px', marginLeft: '30px', rowGap: '50px', columnGap: '250px' }}>
+  {events
+    .filter(event => activeCategory === 'All' || event.category === activeCategory)
+    .map((event) => (
+      <EventCard 
+        key={event._id} 
+        image={`http://localhost:4000/${event.homeCoverPath?.replace(/\\/g, '/')}`}
+        title={event.eventName}
+        // IMPORTANT: The path now uses the event ID
+        path={`/event/${event._id}`} 
+        category={event.category || "General"}
+        date={event.date}
+        time={event.time}
+        location={event.venue}
+        slots={`${event.maxSlots} slots available`}
+        registrations={event.registrations || 0} // Add registrations to your JS data
+        total={event.maxSlots || 30}              // Add total to your JS data
+        description={event.about}
+      />
+  ))}
+</div>
         
        
       </section>

@@ -1,23 +1,147 @@
 import React, { useState } from 'react';
-import { IoEyeOutline, IoEyeOffOutline } from "react-icons/io5";
-import { Link } from 'react-router-dom';
+import { IoEyeOutline, IoEyeOffOutline,IoChevronDownOutline,IoSearchOutline } from "react-icons/io5";
+import { Link,useNavigate } from 'react-router-dom';
+import {toast} from 'react-hot-toast'
+import { registerStudent } from '../api/api';
 
 const Register = () => {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: '', email: '', phone: '', college: '', password: '', confirmPassword: '', agreeTerms: false
+    fullname: '', email: '', phone: '', college: '', password: '', confirmPassword: '', agreeTerms: false
   });
 
+  const [passwordError, setPasswordError] = useState("");
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const kannurColleges = [
+  "Sree Narayana Guru College of Advanced Studies, Thottada",
+  "Sree Narayana Guru College of Arts & Science, Iritty",
+  "De-Paul Arts and Science College, Edathotty",
+  "MM Knowledge Arts and Science College, Thaliparamba",
+  "Concord Arts and Science College, Muttannur",
+  "NEST Institute of Humanities and Basic Sciences, Karivellur",
+  "NAHER Arts and Science College, Kanhirode",
+  "Navajyothi College, Cherupuzha",
+  "Wadihuda Institute of Research and Advanced Studies, Vilayancode",
+  "Morazha Co-operative Arts & Science College, Morazha",
+  "Pilathara Co-op Arts & Science College, Nareekamvalli",
+  "AMSTECK Arts & Science College, Kalliassery",
+  "Our College of Applied Sciences, Timiri",
+  "SIBGA Institute of Advanced Studies, Irikkur",
+  "M.E.S. College, Naravoor",
+  "St. Joseph's College, Pilathara",
+  "Don Bosco Arts & Science College, Angadikkadavu",
+  "Chinmaya Arts & Science College for Women, Chala",
+  "I.T.M. College of Arts & Science, Mayyil",
+  "Mahatma Gandhi Arts & Science College, Chendayad",
+  "Deva Matha Arts & Science College",
+  "Taliparamba Arts & Science College",
+  "Sir Syed Institute for Technical Studies, Karimbam",
+  "Aditya Kiran College of Applied Studies, Kuttoor",
+  "Gurudev Arts & Science College, Mathil",
+  "Marthoma College for Hearing Impaired, Cherkala",
+  "Thrikkaripur Arts & Science College, Kasaragod",
+  "Sreenarayana College of Management Studies, Periya",
+  "St. Jude’s Arts & Science College, Vellarikkundu",
+  "Malik Deenar College of Graduate Studies, Seethangoli",
+  "Greenwoods Arts & Science College, Palakkunnu",
+  "Peoples Co-operative Arts & Science College, Munnad",
+  "SNDP Yogam Arts & Science College, Kalichanadukkam",
+  "Sa-Adiya Arts & Science College, Koliyadukkam",
+  "Malabar Islamic Complex Arts & Science College, Thekkil",
+  "St. Pius X College, Rajapuram",
+  "BEJA Model College of Arts & Science, Nettanige",
+  "S.E.S. College, Sreekandapuram",
+  "Mary Matha Arts & Science College, Mananthavady",
+  "College of Applied Science, Cheemeni",
+  "College of Applied Science, Manjeswaram",
+  "Model College, Madikkai, Kanhangad",
+  "College of Applied Science, Pattuvam",
+  "College of Applied Science, Kuthuparamba",
+  "College of Applied Science, Neruvambaram",
+  "EMS Memorial College of Applied Science, Iritty",
+  "P.K.K.M. College of Applied Science, Mananthavady",
+  "Kuniya College of Arts & Science",
+  "Kannur University"
+];
+
+const filteredColleges = kannurColleges.filter(college =>
+    college.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  React.useEffect(() => {
+  const handleClickOutside = () => setIsOpen(false);
+  if (isOpen) {
+    window.addEventListener('click', handleClickOutside);
+  }
+  return () => window.removeEventListener('click', handleClickOutside);
+}, [isOpen]);
+
+  const handleSelect = (collegeName) => {
+    setFormData({ ...formData, college: collegeName });
+    setIsOpen(false);
+    setSearchTerm(""); 
+  };
+
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
-  };
+  const { name, value, type, checked } = e.target;
+  const newValue = type === 'checkbox' ? checked : value;
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log("Form Submitted:", formData);
-  };
+  setFormData(prev => ({ ...prev, [name]: newValue }));
 
+  // --- ADD THIS LOGIC ---
+  if (name === "password") {
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6,}$/;
+    
+    if (value.length > 0 && !passwordRegex.test(value)) {
+      setPasswordError("Password must be 6+ characters with letters and numbers.");
+    } else {
+      setPasswordError(""); // Clears the error if the password is valid
+    }
+  }
+};
+
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  console.log("Submit button clicked!"); // Check console
+
+  // 1. Validation Checks with Alerts for debugging
+  if (!formData.agreeTerms) {
+    alert("You must agree to terms");
+    return toast.error("Please agree to the Terms & Conditions");
+  }
+
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{6,}$/;
+  if (!passwordRegex.test(formData.password)) {
+    alert("Password regex failed! Needs 1 letter and 1 number.");
+    return toast.error("Password must be at least 6 characters with letters and numbers.");
+  }
+
+  if (formData.password !== formData.confirmPassword) {
+    alert("Passwords don't match");
+    return toast.error("Passwords do not match!");
+  }
+
+  try {
+    console.log("Attempting to send to backend...", formData);
+    const response = await registerStudent(formData);
+    
+    console.log("Success Response:", response.data);
+
+    if (response.data?.success) {
+      toast.success("Registration Successful!");
+      navigate('/login');
+    }
+  } catch (error) {
+    console.error("Axios Error:", error);
+    // This will tell you if the server is down or the URL is wrong
+    const errorMsg = error.response?.data?.message || "Server connection failed";
+    toast.error(errorMsg);
+  }
+};
   return (
     <div className="min-h-screen bg-[#dac3b7] flex items-center justify-center p-4 font-sans">
       {/* STYLING NOTE: Added 'max-width' logic for mobile 
@@ -37,7 +161,7 @@ const Register = () => {
           <form onSubmit={handleSubmit} className="mt-10 space-y-6">
             
             {[
-              { label: 'Full Name', name: 'fullName', type: 'text', placeholder: 'Enter your full name' },
+              { label: 'Full Name', name: 'fullname', type: 'text', placeholder: 'Enter your full name' },
               { label: 'Email Address', name: 'email', type: 'email', placeholder: 'Enter your email' },
               { label: 'Phone Number', name: 'phone', type: 'tel', placeholder: 'Enter your phone number' },
             ].map((field) => (
@@ -56,24 +180,67 @@ const Register = () => {
               </div>
             ))}
 
-            <div>
-              <label className="block text-sm font-semibold text-gray-700" style={{marginBottom:'5px'}}>College</label>
+            <div className="w-full max-w-lg" >
+      <label className="block text-sm font-semibold text-gray-700 mb-1.5">College</label>
+      
+      <div className="relative" onClick={(e) => e.stopPropagation()}>
+        {/* The Display Box (Acts like the select field) */}
+        <div 
+          onClick={(e) => setIsOpen(!isOpen)}
+          className={`w-full h-11 px-4 flex items-center justify-between bg-gray-50 border ${isOpen ? 'border-[#88604c] ring-1 ring-[#88604c]/20' : 'border-gray-200'} rounded-xl cursor-pointer transition-all`}
+         >
+          <span className={formData.college ? "text-gray-800" : "text-gray-500"} style={{paddingLeft:'10px'}}>
+            {formData.college || "Select your college"}
+          </span>
+          <IoChevronDownOutline className={`text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </div>
+
+        {/* The Dropdown Menu - Appears UNDER the field */}
+        {isOpen && (
+          <div className="absolute z-50 w-full mt-2 bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+            
+            {/* Search Bar inside dropdown */}
+            <div className="p-3 border-b border-gray-50 sticky top-0 bg-white">
               <div className="relative">
-                <select 
-                  name="college"
-                  className="w-lg h-10 px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-1 focus:ring-gray-300 focus:bg-white outline-none appearance-none text-gray-500 responsive-input"
-                  onChange={handleChange} style={{marginBottom:'10px', paddingLeft:'10px'}}
-                >
-                  <option value="">Select your college</option>
-                  <option value="mit">MIT Institute</option>
-                  <option value="stanford">Stanford University</option>
-                </select>
+                <IoSearchOutline className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                <input 
+                  type="text"
+                  placeholder="Search college..."
+                  className="w-full h-[40px] pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-[#88604c]"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  autoFocus
+                  style={{paddingLeft:'40px'}}
+                />
+              </div>
+            </div>
+
+            {/* List of Colleges */}
+            <ul className="max-h-60 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-200">
+              {filteredColleges.length > 0 ? (
+                filteredColleges.map((college, index) => (
+                  <li 
+                    key={index}
+                    onClick={() => handleSelect(college)}
+                    className="px-4 py-3 text-sm text-gray-600 hover:bg-[#fff5e6] hover:text-[#88604c] cursor-pointer transition-colors border-b border-gray-50 last:border-none"
+                  >
+                    {college}
+                  </li>
+                ))
+              ) : (
+                <li className="px-4 py-8 text-center text-gray-400 text-sm italic">
+                  No colleges found
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-gray-700" style={{marginBottom:'5px'}}>Password</label>
-              <div className="relative">
+              <div className="relative flex items-center">
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
@@ -82,14 +249,19 @@ const Register = () => {
                   onChange={handleChange} style={{marginBottom:'10px', paddingLeft:'10px'}}
                 />
                 <button 
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 flex items-center pr-4 text-gray-400" 
-                  style={{left: '280px', top: '-10px'}} // Positions icon exactly where it appears in your image
-                >
-                  {/* {showPassword ? <IoEyeOffOutline size={20}/> : <IoEyeOutline size={20}/>} */}
-                </button>
+    type="button"
+    onClick={() => setShowPassword(!showPassword)}
+    // Removed the left: 280px and top: -10px that were breaking it
+    className="absolute right-4 text-gray-400 hover:text-gray-600 focus:outline-none"
+  >
+    {showPassword ? <IoEyeOffOutline size={20}/> : <IoEyeOutline size={20}/>}
+  </button>
               </div>
+              {passwordError && (
+    <p className="text-red-500 text-[11px] mt-1 mb-2 font-medium">
+      {passwordError}
+    </p>
+  )}
             </div>
 
             <div>

@@ -1,9 +1,15 @@
 import React, { useState } from "react";
 import { IoEyeOutline, IoEyeOffOutline } from "react-icons/io5";
 import { IoArrowBack } from "react-icons/io5";
+import { toast } from "react-hot-toast";
+import { useNavigate } from "react-router-dom"
 import img from "../images/logo.png";
 import { Link } from "react-router-dom";
+import { loginStudent } from "../api/api";
+
+
 const Login = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -15,6 +21,32 @@ const Login = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const response = await loginStudent(formData);
+    
+    if (response.data && response.data.success) {
+      const user = response.data.student; 
+      
+      // Save user to localStorage (includes usertype: 'admin' or 'student')
+      localStorage.setItem("studentUser", JSON.stringify(user));
+
+      // FIX: Use 'usertype' (matches your Mongoose model) instead of 'role'
+      // Also adding a hard check for your admin email for testing
+      if (user.usertype === 'admin' || user.email === 'admin@gmail.com') {
+        toast.success(`Welcome Admin, ${user.fullname}`);
+        navigate('/admin'); // Or '/admindashboard' depending on your Route path
+      } else {
+        toast.success("Login Successful");
+        navigate('/userhome');
+      }
+    }
+  } catch (error) {
+    console.error("Login error:", error);
+    toast.error(error.response?.data?.message || "Login failed");
+  }
+};
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-[#dac3b7]">
       <div className="absolute bottom-10 left-10 w-24 h-24 bg-[#d4a790] rounded-full opacity-60 hidden md:block" />
@@ -68,7 +100,7 @@ const Login = () => {
               Enter your credentials to access your account
             </p><br /><br></br><br></br>
 
-            <form className="space-y-6">
+            <form className="space-y-6" onSubmit={handleSubmit}>
 
 
               <div className="flex flex-col gap-2">
@@ -111,19 +143,19 @@ const Login = () => {
                   <input type="checkbox" className="accent-[#88604c] h-4 w-4 cursor-pointer"/>
                   <span className="text-gray-700">Remember me</span>
                 </label>
-                <a href="#" className="font-bold text-[#88604c]" style={{color:'#88604c'}}>
+                <p onClick={() => navigate("/forgot")}  className="font-bold text-[#88604c]" style={{color:'#88604c'}}>
                   Forgot password?
-                </a>
+                </p>
               </div><br></br>
 
               {/* Sign In */}
-              <Link to='/userhome'> 
-             <button 
-  className="w-full min-h-[40px] text-white rounded-xl font-bold shadow-lg transition-transform duration-150 active:scale-x-[1.02] active:scale-y-[1.05] flex items-center justify-center" 
-  style={{ backgroundColor: '#88604c', color: '#ffffff' }}
->
-  Log In
-</button></Link>
+              <button 
+    type="submit"
+    className="w-full min-h-[40px] text-white rounded-xl font-bold shadow-lg transition-transform duration-150 active:scale-95 flex items-center justify-center" 
+    style={{ backgroundColor: '#88604c', color: '#ffffff' }}
+  >
+    Log In
+  </button>
             </form>
 
             <div className="mt-6 text-center text-sm text-gray-500">
